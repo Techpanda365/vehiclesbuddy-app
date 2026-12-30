@@ -49,6 +49,8 @@ class RazorpayPay {
         'prefill': prefill,
         'theme': {'color': o['theme_color'] ?? '#F5C400'},
         'retry': {'enabled': true, 'max_count': 2},
+        // UPI sabse upar: GPay / PhonePe / Paytm app, UPI ID, aur QR (server bhejta hai; purana server ho to yahi default)
+        'config': o['checkout_config'] ?? _upiFirst,
       });
     } catch (e) {
       rzp.clear();
@@ -57,6 +59,24 @@ class RazorpayPay {
     return done.future;
   }
 }
+
+const _upiFirst = {
+  'display': {
+    'blocks': {
+      'upi': {
+        'name': 'Pay with UPI',
+        'instruments': [
+          {
+            'method': 'upi',
+            'flows': ['intent', 'collect', 'qr'],
+          },
+        ],
+      },
+    },
+    'sequence': ['block.upi'],
+    'preferences': {'show_default_blocks': true},
+  },
+};
 
 class RazorpayError implements Exception {
   final String message;
