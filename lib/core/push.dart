@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -101,11 +102,62 @@ class PushService {
       await FirebaseMessaging.instance.requestPermission(alert: true, badge: true, sound: true);
       if (Platform.isAndroid) await Permission.notification.request();
 
+      if (Platform.isIOS) {
+        // iPhone: Firebase shuru ho chuka hai, ab Apple se token maango, phir uska intezaar
+        await _askApns();
+        String? apns;
+        for (var i = 0; i < 15 && apns == null; i++) {
+          apns = await FirebaseMessaging.instance.getAPNSToken();
+          if (apns == null) await Future.delayed(const Duration(seconds: 1));
+        }
+        if (apns == null) {
+          debugPrint('VB APNs (Apple ka jawab): ${await _apnsStatus()}');
+          unawaited(_retryIosToken());
+          return;
+        }
+        debugPrint('APNs token mil gaya');
+      }
       _token = await FirebaseMessaging.instance.getToken();
+      debugPrint('FCM token: ${_token == null ? 'nahi mila' : 'mil gaya'}');
       if (_token != null) await _register(_token!);
     } catch (e) {
       debugPrint('Push init failed (non-fatal): $e');
     }
+  }
+
+  static const _vbPush = MethodChannel('vb/push');
+  Future<void> _askApns() async {
+    try {
+      await _vbPush.invokeMethod('register');
+    } catch (_) {}
+  }
+
+  Future<String> _apnsStatus() async {
+    try {
+      return '${await _vbPush.invokeMethod('status')}';
+    } catch (e) {
+      return 'pata nahi ($e)';
+    }
+  }
+
+  /// iPhone: Apple ka token der se aaye to 2 minute tak peeche se koshish, phir server par register
+  Future<void> _retryIosToken() async {
+    for (var i = 0; i < 8; i++) {
+      await Future.delayed(const Duration(seconds: 15));
+      await _askApns();
+      await Future.delayed(const Duration(seconds: 2));
+      try {
+        if (await FirebaseMessaging.instance.getAPNSToken() == null) continue;
+        final t = await FirebaseMessaging.instance.getToken();
+        if (t != null) {
+          _token = t;
+          await _register(t);
+          debugPrint('APNs token mil gaya (der se). FCM token: mil gaya');
+        }
+        return;
+      } catch (_) {}
+    }
+    debugPrint('VB APNs 2 minute baad bhi (Apple ka jawab): ${await _apnsStatus()}');
   }
 
   /// Is phone ka FCM token (logout-others mein yahi rakhte hain)
@@ -138,11 +190,11 @@ class PushService {
     await _local
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
         ?.createNotificationChannel(const AndroidNotificationChannel(
-          _channelId,
-          _channelName,
-          description: _channelDesc,
-          importance: Importance.high,
-        ));
+      _channelId,
+      _channelName,
+      description: _channelDesc,
+      importance: Importance.high,
+    ));
     await createScanChannel(_local);
     unawaited(ScanAlert.warmUp()); // bolne wala engine pehle se taiyaar
   }
@@ -151,14 +203,14 @@ class PushService {
   static const scanChannelId = 'scan_alerts';
   static Future<void> createScanChannel(FlutterLocalNotificationsPlugin p) async {
     await p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(
-          const AndroidNotificationChannel(
-            scanChannelId,
-            'QR scan alerts',
-            description: 'Someone scanned your vehicle QR. The app speaks the reason for 3 seconds.',
-            importance: Importance.high,
-            playSound: false,
-          ),
-        );
+      const AndroidNotificationChannel(
+        scanChannelId,
+        'QR scan alerts',
+        description: 'Someone scanned your vehicle QR. The app speaks the reason for 3 seconds.',
+        importance: Importance.high,
+        playSound: false,
+      ),
+    );
   }
 
   /// Local notification tap (normal ya call wali)

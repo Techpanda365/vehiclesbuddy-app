@@ -66,10 +66,10 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyBJBmV0wiYl_jabKKrEJRjljQ4v_JQZqbQ',
-    appId: '1:279469010698:ios:97d1845c2858a4937f54f3',
+    appId: '1:279469010698:ios:fe6db7571765cfca7f54f3',
     messagingSenderId: '279469010698',
     projectId: 'smart-vehicle-qr-3ed99',
     storageBucket: 'smart-vehicle-qr-3ed99.firebasestorage.app',
-    iosBundleId: 'com.example.hashVehicleQr',
+    iosBundleId: 'com.vehiclesbuddy.app',
   );
 }

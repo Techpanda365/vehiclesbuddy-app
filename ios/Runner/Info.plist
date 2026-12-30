@@ -2,31 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>To talk with people who call you about your vehicle.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>To show your position on the map and record your rides.</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>To keep recording a ride when the screen is off.</string>
-	<key>GMSApiKey</key>
-	<string>YOUR_IOS_MAPS_KEY</string>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>location</string>
-		<string>audio</string>
-		<string>remote-notification</string>
-	</array>
-	<key>NSCameraUsageDescription</key>
-	<string>Scan QR stickers and take photos of your vehicle, bills and documents.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose photos of your vehicle, bills and documents.</string>
-	<key>LSApplicationQueriesSchemes</key>
-	<array>
-		<string>comgooglemaps</string>
-		<string>https</string>
-		<string>tel</string>
-		<string>mailto</string>
-	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
@@ -39,18 +14,88 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>hi</string>
+		<string>mr</string>
+		<string>gu</string>
+		<string>ta</string>
+		<string>te</string>
+		<string>kn</string>
+		<string>bn</string>
+		<string>pa</string>
+		<string>ml</string>
+		<string>or</string>
+		<string>ur</string>
+	</array>
 	<key>CFBundleName</key>
-	<string>hash_vehicle_qr</string>
+	<string>VehiclesBuddy</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>firebase-phone-auth</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>app-1-279469010698-ios-fe6db7571765cfca7f54f3</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>GMSApiKey</key>
+	<string>AIzaSyDqM12GEpzS_WwoTf9hQZ9qloXuedcPDLo</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>comgooglemaps</string>
+		<string>https</string>
+		<string>tel</string>
+		<string>mailto</string>
+		<string>whatsapp</string>
+		<string>tez</string>
+		<string>phonepe</string>
+		<string>paytmmp</string>
+		<string>bhim</string>
+		<string>credpay</string>
+		<string>amazonpay</string>
+		<string>mobikwik</string>
+		<string>in.fampay.app</string>
+		<string>navi</string>
+		<string>kiwi</string>
+		<string>payzapp</string>
+		<string>jupiter</string>
+		<string>slice-upi</string>
+		<string>sbiyono</string>
+		<string>myjio</string>
+		<string>upi</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Scan QR stickers and take photos of your vehicle, bills and documents.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>To keep recording a ride when the screen is off, and to start a ride by itself when Auto-detect is on.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>To keep recording a ride when the screen is off.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>To show your position on the map and record your rides.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>To talk with people who call you about your vehicle.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save your QR sticker and documents to your photos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose photos of your vehicle, bills and documents.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -74,6 +119,14 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>audio</string>
+		<string>fetch</string>
+		<string>remote-notification</string>
+		<string>external-accessory</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
@@ -81,8 +134,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>

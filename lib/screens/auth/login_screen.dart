@@ -86,12 +86,11 @@ class _LoginScreenState extends State<LoginScreen> {
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: c.maxHeight - 36),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                // Brand
-                if (kDebugMode)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Text('Server: @apiBase'.trParams({'apiBase': '${AppConfig.apiBase}'}), style: TextStyle(color: context.pal.muted, fontSize: 11)),
-                  ),
+                // // Brand
+                // if (kDebugMode)
+                //   Padding(
+                //     padding: const EdgeInsets.only(bottom: 10),
+                //   ),
                 Row(children: [
                   PlateMark(width: 48, onDark: context.isDark),
                   const SizedBox(width: 10),
