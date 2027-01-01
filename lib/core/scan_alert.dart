@@ -4,6 +4,8 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
+import 'ios_audio.dart';
+
 import 'i18n.dart';
 import 'storage.dart';
 import 'voice_lines.dart';
@@ -54,6 +56,7 @@ class ScanAlert {
     await tts.setSpeechRate(0.45); // dheere, saaf, naram
     await tts.setPitch(1.0);
     await tts.setVolume(1.0);
+    await IosAudio.setupTts(tts); // iPhone: silent switch par bhi bole
     _tts = tts;
     return tts;
   }
@@ -73,6 +76,7 @@ class ScanAlert {
 
   /// FCM data se. Scan alert nahi hai to kuch nahi karta.
   static Future<void> playFor(Map<String, dynamic> data) async {
+    if (data['type'] == 'incoming_call' || data['type'] == 'call_ended') return; // call wale push: yeh scan alert nahi
     final reason = '${data['reason'] ?? ''}'.trim();
     final legacy = '${data['alert'] ?? ''}';
     debugPrint('🔔 ScanAlert: type=${data['type']} reason=$reason alert=$legacy sound=${Store.alertSound} voice=${Store.voiceLang}');
@@ -144,6 +148,7 @@ class ScanAlert {
   static Future<void> _beep() async {
     final player = AudioPlayer();
     try {
+      await IosAudio.setupPlayer(player);
       await player.setVolume(1.0);
       await player.play(AssetSource('sounds/alert_beep.wav')); // 3 sec ki file
       debugPrint('🔔 ScanAlert: beep playing');

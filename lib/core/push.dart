@@ -15,6 +15,7 @@ import '../data/models.dart';
 import '../data/repo.dart';
 import '../firebase_options.dart';
 import 'calls.dart';
+import 'ios_audio.dart';
 import 'scan_alert.dart';
 import 'storage.dart';
 
@@ -25,7 +26,8 @@ Future<void> firebaseBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   final type = message.data['type'];
   // QR scan: notification Android khud dikhata hai, phir gaadi bolti hai (settings ke hisaab se)
-  if (message.data['reason'] != null || message.data['alert'] != null) {
+  final isCall = type == 'incoming_call' || type == 'call_ended';
+  if (!isCall && (message.data['reason'] != null || message.data['alert'] != null)) {
     await Store.init(); // background isolate: voice settings padhne ke liye
     await ScanAlert.playFor(message.data);
     return;
@@ -41,8 +43,17 @@ Future<void> firebaseBackgroundHandler(RemoteMessage message) async {
     );
     await CallNotifications.createChannel();
     if (type == 'incoming_call') {
-      await CallNotifications.showIncoming(IncomingCall.fromData(message.data));
+      final call = IncomingCall.fromData(message.data);
+      if (Platform.isIOS) {
+        // iPhone: notification iPhone khud dikhata hai; app ringtone bajati hai (max ~28 sec, iPhone isse zyada nahi chalne deta)
+        var left = call.expiresAt.difference(DateTime.now());
+        if (left > const Duration(seconds: 28)) left = const Duration(seconds: 28);
+        await CallRinger.ringFor(left);
+      } else {
+        await CallNotifications.showIncoming(call);
+      }
     } else {
+      await CallRinger.stop();
       await CallNotifications.cancel('${message.data['call_id']}');
     }
   } catch (e) {

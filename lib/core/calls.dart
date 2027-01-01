@@ -11,6 +11,7 @@ import '../app/routes.dart';
 import '../data/models.dart';
 import 'api.dart';
 import 'storage.dart';
+import 'ios_audio.dart';
 
 /// INTERNET CALL (owner ki taraf)
 ///
@@ -142,6 +143,7 @@ class CallCenter {
   final ended = <String, String>{}.obs;
   void callEnded(String callId, String reason) {
     CallNotifications.cancel(callId);
+    CallRinger.stop();
     if (activeId == callId && reason == 'answered') return; // isi phone par uthayi thi
     ended[callId] = reason;
   }

@@ -958,7 +958,7 @@ class QrCheck {
 class PlanInfo {
   final int id;
   final String code, name, periodLabel;
-  final String? description, playProductId;
+  final String? description, playProductId, appleProductId;
   final int price, durationDays;
   final bool isFree, isHighlighted;
   final Map<String, dynamic> features;
@@ -970,6 +970,7 @@ class PlanInfo {
     this.periodLabel = 'month',
     this.description,
     this.playProductId,
+    this.appleProductId,
     this.price = 0,
     this.durationDays = 0,
     this.isFree = false,
@@ -987,6 +988,7 @@ class PlanInfo {
         periodLabel: asStr(j['period_label']) ?? 'month',
         description: asStr(j['description']),
         playProductId: asStr(j['play_product_id']),
+        appleProductId: asStr(j['apple_product_id']),
         price: asInt(j['price']),
         durationDays: asInt(j['duration_days']),
         isFree: asBool(j['is_free']),

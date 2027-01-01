@@ -25,7 +25,10 @@ import 'razorpay_pay.dart';
 /// Razorpay chuna -> userChoiceDetailsStream (externalTransactionToken) -> hamara order -> Razorpay Checkout
 /// -> server verify -> plan chalu + server Google ko transaction report karta hai.
 ///
-/// iPhone par abhi kharidna band hai (App Store billing phase 2 mein). Wahan sirf status dikhta hai.
+/// iPhone: App Store subscription. Admin > Plans mein "App Store product ID" (App Store Connect jaisa),
+/// buy() -> Apple ka payment sheet -> purchaseStream -> transaction ID server ko (/subscription/apple)
+/// -> server Apple se check karke Premium chalu -> completePurchase (finishTransaction).
+/// iPhone par Razorpay se plan nahi (Apple ka niyam); sticker (physical) ke liye Razorpay theek hai.
 class Billing {
   Billing._();
   static final Billing I = Billing._();
@@ -37,7 +40,12 @@ class Billing {
   final busy = false.obs; // payment sheet / verify chal raha hai
   final products = <String, ProductDetails>{}.obs; // productId -> details (Play ki local price ke saath)
 
-  bool get supported => Platform.isAndroid;
+  bool get supported => Platform.isAndroid || Platform.isIOS;
+
+  /// Is phone ka store: product ID aur naam
+  String? productIdOf(PlanInfo p) => Platform.isIOS ? p.appleProductId : p.playProductId;
+  String get storeName => Platform.isIOS ? 'App Store' : 'Google Play';
+  String get accountName => Platform.isIOS ? 'Apple ID' : 'Google account';
 
   // Google user choice billing (Play ya Razorpay)
   bool _choiceOn = false;
@@ -59,8 +67,8 @@ class Billing {
   Future<void> loadProducts(List<PlanInfo> plans, {bool razorpay = false}) async {
     _plans = plans;
     if (!available.value) return;
-    await _setChoice(razorpay);
-    final ids = plans.map((p) => p.playProductId).whereType<String>().where((e) => e.isNotEmpty).toSet();
+    if (Platform.isAndroid) await _setChoice(razorpay);
+    final ids = plans.map(productIdOf).whereType<String>().where((e) => e.isNotEmpty).toSet();
     if (ids.isEmpty) return;
     try {
       final r = await _iap.queryProductDetails(ids);
@@ -77,32 +85,32 @@ class Billing {
         }
       }
       products.assignAll(map);
-      if (r.notFoundIDs.isNotEmpty) debugPrint('Play products not found: ${r.notFoundIDs}');
+      if (r.notFoundIDs.isNotEmpty) debugPrint('$storeName products not found: ${r.notFoundIDs}');
     } catch (e) {
       debugPrint('queryProductDetails failed: $e');
     }
   }
 
-  /// Price Play se (user ki currency), na mile to admin wali
-  String priceFor(PlanInfo p) => products[p.playProductId]?.price ?? '₹${p.price}';
+  /// Price store se (user ki currency), na mile to admin wali
+  String priceFor(PlanInfo p) => products[productIdOf(p)]?.price ?? '₹${p.price}';
 
   Future<void> buy(PlanInfo plan, {String? accountRef}) async {
-    if (!supported) return toast('Subscriptions are available in the Android app for now.');
-    if (!available.value) return toast('Google Play is not available on this phone.', error: true);
-    final d = products[plan.playProductId];
-    if (d == null) return toast('This plan is not available on Google Play yet. Please try again later.', error: true);
+    if (!supported) return toast('Subscriptions are not available on this device.');
+    if (!available.value) return toast('@store is not available on this phone.'.trParams({'store': storeName}), error: true);
+    final d = products[productIdOf(plan)];
+    if (d == null) return toast('This plan is not available on @store yet. Please try again later.'.trParams({'store': storeName}), error: true);
     busy.value = true;
     try {
       // applicationUserName -> Google "obfuscatedAccountId": server check karta hai ki purchase isi account ki hai
       await _iap.buyNonConsumable(purchaseParam: PurchaseParam(productDetails: d, applicationUserName: accountRef));
     } catch (e) {
       busy.value = false;
-      toast('Could not open Google Play. Please try again.', error: true);
+      toast('Could not open @store. Please try again.'.trParams({'store': storeName}), error: true);
     }
   }
 
   Future<void> restore() async {
-    if (!supported || !available.value) return toast('Google Play is not available on this phone.', error: true);
+    if (!supported || !available.value) return toast('@store is not available on this phone.'.trParams({'store': storeName}), error: true);
     busy.value = true;
     _restoring = <Map<String, String>>[];
     await _iap.restorePurchases();
@@ -112,10 +120,12 @@ class Billing {
       _restoring = null;
       if (list.isEmpty) {
         busy.value = false;
-        return toast('No subscription found on this Google account.');
+        return toast('No subscription found on this @account.'.trParams({'account': accountName}));
       }
       try {
-        final (info, msg) = await SubscriptionRepo.restore(list);
+        final (info, msg) = Platform.isIOS
+            ? await SubscriptionRepo.restoreApple(list.map((e) => e['transaction_id'] ?? '').where((e) => e.isNotEmpty).toList())
+            : await SubscriptionRepo.restore(list);
         _apply(info);
         toast(msg);
       } on ApiException catch (e) {
@@ -133,7 +143,7 @@ class Billing {
       switch (p.status) {
         case PurchaseStatus.pending:
           busy.value = true;
-          toast('Payment is pending. Premium starts as soon as Google confirms it.');
+          toast(Platform.isIOS ? 'Payment is pending. Premium starts as soon as Apple confirms it.' : 'Payment is pending. Premium starts as soon as Google confirms it.');
           break;
         case PurchaseStatus.canceled:
           busy.value = false;
@@ -143,13 +153,15 @@ class Billing {
           toast(p.error?.message ?? 'Payment failed. You were not charged.', error: true);
           break;
         case PurchaseStatus.restored:
-          _restoring?.add({'product_id': p.productID, 'purchase_token': p.verificationData.serverVerificationData});
+          _restoring?.add(Platform.isIOS
+              ? {'product_id': p.productID, 'transaction_id': p.purchaseID ?? ''}
+              : {'product_id': p.productID, 'purchase_token': p.verificationData.serverVerificationData});
           break;
         case PurchaseStatus.purchased:
           await _verify(p);
           break;
       }
-      // Google ko "mil gaya" batana zaroori (3 din mein nahi kiya to refund)
+      // Store ko "mil gaya" batana zaroori (Google: 3 din mein nahi to refund; Apple: warna baar baar aata hai)
       if (p.pendingCompletePurchase && p.status != PurchaseStatus.purchased) {
         await _iap.completePurchase(p);
       }
@@ -158,7 +170,9 @@ class Billing {
 
   Future<void> _verify(PurchaseDetails p) async {
     try {
-      final (info, msg) = await SubscriptionRepo.verifyPlay(p.productID, p.verificationData.serverVerificationData);
+      final (info, msg) = Platform.isIOS
+          ? await SubscriptionRepo.verifyApple(p.purchaseID ?? '')
+          : await SubscriptionRepo.verifyPlay(p.productID, p.verificationData.serverVerificationData);
       _apply(info);
       toast(msg);
       if (p.pendingCompletePurchase) await _iap.completePurchase(p);
@@ -177,7 +191,7 @@ class Billing {
 
   /// Billing client ko "user choice" mode mein (ya wapas sirf Play). Product query se pehle.
   Future<void> _setChoice(bool on) async {
-    if (!supported || on == _choiceOn) return;
+    if (!Platform.isAndroid || on == _choiceOn) return;
     try {
       final add = _iap.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
       await add.setBillingChoice(on ? BillingChoiceMode.userChoiceBilling : BillingChoiceMode.playBillingOnly);

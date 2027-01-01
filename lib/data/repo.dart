@@ -224,6 +224,17 @@ class SubscriptionRepo {
     return (SubscriptionInfo.fromJson(asMap(r.data)), r.message);
   }
 
+  /// iPhone: App Store transaction ID server ko, server Apple se check karta hai
+  static Future<(SubscriptionInfo, String)> verifyApple(String transactionId) async {
+    final r = await Api.I.post('/subscription/apple', data: {'transaction_id': transactionId});
+    return (SubscriptionInfo.fromJson(asMap(r.data)), r.message);
+  }
+
+  static Future<(SubscriptionInfo, String)> restoreApple(List<String> transactionIds) async {
+    final r = await Api.I.post('/subscription/apple/restore', data: {'transaction_ids': transactionIds});
+    return (SubscriptionInfo.fromJson(asMap(r.data)), r.message);
+  }
+
   static Future<(SubscriptionInfo, String)> restore(List<Map<String, String>> purchases) async {
     final r = await Api.I.post('/subscription/restore', data: {'purchases': purchases});
     return (SubscriptionInfo.fromJson(asMap(r.data)), r.message);

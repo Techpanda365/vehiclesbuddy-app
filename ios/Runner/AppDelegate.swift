@@ -1,6 +1,7 @@
 import Flutter
 import GoogleMaps
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -16,6 +17,9 @@ import UIKit
     if let key = Bundle.main.object(forInfoDictionaryKey: "GMSApiKey") as? String, !key.isEmpty {
       GMSServices.provideAPIKey(key)
     }
+    // Notification aaya / dabaya: iPhone yeh khabar Flutter ko de (wahan se firebase_messaging
+    // aur flutter_local_notifications tak). Iske bina tap par call screen nahi khulti thi.
+    UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -37,6 +41,8 @@ import UIKit
       }
       pushChannel = ch
     }
+    // Plugins ab jude: delegate dobara pakka kar do (koi plugin ise badal na de)
+    UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
   }
 
   override func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {

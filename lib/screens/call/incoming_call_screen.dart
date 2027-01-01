@@ -9,6 +9,7 @@ import '../../app/routes.dart';
 import '../../app/theme/app_theme.dart';
 import '../../core/api.dart';
 import '../../core/calls.dart';
+import '../../core/ios_audio.dart';
 import '../../data/models.dart';
 import '../../data/repo.dart';
 import '../../widgets/plate.dart';
@@ -36,10 +37,12 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
     call = a['call'] as IncomingCall;
     _left = call.expiresAt.difference(DateTime.now()).inSeconds.clamp(0, 120);
     HapticFeedback.heavyImpact();
+    CallRinger.start(); // iPhone: ringtone (Android par phone ki ringtone)
 
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       setState(() => _left = call.expiresAt.difference(DateTime.now()).inSeconds);
+      if (_left % 2 == 0) HapticFeedback.heavyImpact(); // ringing ke saath vibrate
       if (_left <= 0) _close('Missed call. The caller can still send you a message.');
     });
     _endWatch = ever(CallCenter.I.ended, (Map<String, String> m) {
@@ -58,6 +61,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
 
   @override
   void dispose() {
+    CallRinger.stop();
     _tick?.cancel();
     _endWatch?.dispose();
     CallCenter.I.bindAnswer(null);
@@ -68,6 +72,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
   void _close(String message) {
     if (_closed || !mounted) return;
     _closed = true;
+    CallRinger.stop();
     CallCenter.I.clearRinging(call.callId);
     Get.back();
     toast(message);
@@ -77,6 +82,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
     if (_busy || _closed) return;
     setState(() => _busy = true);
     CallNotifications.cancel(call.callId); // ringtone band
+    CallRinger.stop();
 
     final mic = await Permission.microphone.request();
     if (!mic.isGranted) {

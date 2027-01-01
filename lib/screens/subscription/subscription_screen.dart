@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -116,6 +118,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   Future<void> _manage(SubscriptionInfo s) async {
+    if (Platform.isIOS) {
+      await launchUrl(Uri.parse('https://apps.apple.com/account/subscriptions'), mode: LaunchMode.externalApplication);
+      return;
+    }
     final pkg = s.packageName;
     final url = Uri.parse('https://play.google.com/store/account/subscriptions'
         '${s.playProductId != null && pkg != null ? '?sku=${s.playProductId}&package=$pkg' : ''}');
@@ -135,7 +141,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   final s = c.subscription.value;
                   final paid = s.plans.where((x) => !x.isFree).toList();
                   final free = s.plans.where((x) => x.isFree).firstOrNull;
-                  final onPlay = s.source == 'play' && s.isPremium;
+                  final onPlay = (s.source == 'play' || s.source == 'apple') && s.isPremium;
                   return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
                     _StatusHero(s),
                     if (!s.enabled) ...[
@@ -167,12 +173,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                       if (free != null) _FreeNote(free),
                       const SizedBox(height: 18),
                       if (!b.supported)
-                        Text('Buying Premium is available in the Android app for now.'.tr, textAlign: TextAlign.center, style: TextStyle(color: p.muted))
+                        Text('Buying Premium is not available on this device.'.tr, textAlign: TextAlign.center, style: TextStyle(color: p.muted))
                       else if (onPlay)
                         OutlinedButton.icon(
                           onPressed: () => _manage(s),
                           icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                          label: Text('Manage or cancel on Google Play'.tr),
+                          label: Text('Manage or cancel on @store'.trParams({'store': b.storeName})),
                           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                         )
                       else
@@ -189,12 +195,25 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         const SizedBox(height: 6),
                         Center(child: TextButton(onPressed: b.restore, child: Text('Restore purchase'.tr))),
                         Text(
-                          s.razorpayInApp
+                          Platform.isIOS
+                              ? 'Paid with your Apple ID. Renews automatically unless you turn it off at least 24 hours before the period ends. Manage or cancel in Settings > Apple ID > Subscriptions.'.tr
+                              : s.razorpayInApp
                               ? 'Google Play asks how you want to pay. With Google Play the plan renews automatically until you cancel. With Razorpay (UPI, card, net banking) you pay once for the full period and renew yourself.'.tr
                               : 'Paid through Google Play. Renews automatically until you cancel in Google Play. You can cancel at any time and keep Premium until the end of the period.'.tr,
                           textAlign: TextAlign.center,
                           style: TextStyle(color: p.muted, fontSize: 12.5, height: 1.4),
                         ),
+                        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          TextButton(
+                            onPressed: () => launchUrl(Uri.parse('https://vehiclesbuddy.com/terms'), mode: LaunchMode.externalApplication),
+                            child: Text('Terms of Use'.tr),
+                          ),
+                          Text('·', style: TextStyle(color: p.muted)),
+                          TextButton(
+                            onPressed: () => launchUrl(Uri.parse('https://vehiclesbuddy.com/privacy'), mode: LaunchMode.externalApplication),
+                            child: Text('Privacy Policy'.tr),
+                          ),
+                        ]),
                       ],
                     ],
                   ]);
@@ -216,7 +235,7 @@ class _StatusHero extends StatelessWidget {
             ? ('Free trial', '@days days left · ends @date'.trParams({'days': '${s.daysLeft ?? 0}', 'date': s.expiresAt != null ? Fmt.date(s.expiresAt!) : ''}))
             : s.isPremium
                 ? (s.planName ?? 'Premium', s.status == 'grace'
-                    ? 'Payment problem. Update your payment method on Google Play.'
+                    ? (Platform.isIOS ? 'Payment problem. Update your payment method in your Apple ID settings.' : 'Payment problem. Update your payment method on Google Play.')
                     : (s.autoRenew ? 'Renews on @date' : 'Ends on @date').trParams({'date': s.expiresAt != null ? Fmt.date(s.expiresAt!) : ''}))
                 : ('Free plan', 'Upgrade to unlock everything below');
     return HeroPanel(
